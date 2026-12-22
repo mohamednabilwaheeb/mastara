@@ -26,15 +26,19 @@ function calc(P){const p=P.par,hid=f=>!!(P.hide&&P.hide[f]),R=P.det.rooms.filter
   q.pt=c.on.pt?Math.max(0,r2(part?(per-tp)*hq+tp*Math.max(0,hq-ht)-dq+(p.ptr?rev:0):c.on.wt?per*Math.max(0,hq-ht)-(dq-dt):gr(hq)-dq+(p.ptr?rev:0))):0;
   q.fl=c.on.fl?A:0;q.sk=c.on.sk?Math.max(0,r2(per-dw-c.sd)):0;q.wp=c.on.wp?Math.max(0,r2(A+(per-dw)*p.up)):0;q.cl=c.on.cl?r2(c.ca!=null?c.ca:A-per*(p.cn||0)):0;
   return{r,c,A,per,hp,hq,ht,tp,part,gp:gr(hp),gq:gr(hq),dq,dp,dt,rev,dw,q,os}});
- const F=P.det.floors.map((_,i)=>i).filter(i=>!hid(i));const mas=[];if(p.mas)F.forEach(f=>{const m=P.det.mas[f]||{};const b={};for(const k in m){const t=+k;const s=t<.13?.10:t<.18?.15:t<.23?.20:t<.28?.25:.30;b[s]=(b[s]||0)+m[k]}for(const s in b){if(b[s]<2)continue;const t=+s;const ded=O.filter(o=>o.f===f&&Math.abs(o.t-t)<.03).reduce((a,o)=>a+o.wg*(o.h+(o.k==='w'?0:.10)),0);const op=O.filter(o=>o.f===f&&Math.abs(o.t-t)<.03).reduce((a,o)=>a+o.wg,0);const L=r2(b[s]+op),h=t>=.18?(p.beam||p.slab):p.slab;mas.push({f,t,L,h,ded:r2(ded),q:Math.max(0,r2(L*h-ded))})}});
+ /* المباني: الخارجي تحت الكمرة، والداخلي تحت البلاطة، والأسوار والمواقف بند لوحدها */
+ const wet=i=>{const c=i&&cf[i];return c?(c.k==='ext'?1:2):0},side=o=>{const a=wet(o.r[0]),b=wet(o.r[1]);return a===2&&b===2?'i':a===2||b===2?'e':'o'},th=t=>t<.13?.10:t<.18?.15:t<.23?.20:t<.28?.25:.30;
+ const F=P.det.floors.map((_,i)=>i).filter(i=>!hid(i));const mas=[];if(p.mas)F.forEach(f=>{const m=P.det.mas[f]||{},b={};for(const k in m){const c=/[ieo]$/.test(k)?k.slice(-1):'e',q=th(parseFloat(k)).toFixed(2)+c;b[q]=(b[q]||0)+m[k]}const on={};for(const o of O)if(o.f===f){const q=th(o.t).toFixed(2)+side(o);(on[q]=on[q]||[]).push(o)}
+  for(const q in b){if(b[q]<1)continue;const t=parseFloat(q),s=q.slice(-1),L0=on[q]||[];const ded=L0.reduce((a,o)=>a+o.wg*(o.h+(o.k==='w'?0:.10)),0),op=L0.reduce((a,o)=>a+o.wg,0);const L=r2(b[q]+op),h=t>=.18&&s!=='i'?(p.beam||p.slab):p.slab;mas.push({f,t,s,L,h,ded:r2(ded),q:Math.max(0,r2(L*h-ded))})}});
  const boq=[];const add=(id,n,u,q,note)=>{if(q>0)boq.push({id,n,u,q:r2(q),note})};
- const T=[...new Set(mas.map(m=>m.t))].sort((a,b)=>b-a);for(const t of T)add('mas'+t*100,'مباني بلوك سماكة '+Math.round(t*100)+' سم','م²',mas.filter(m=>m.t===t).reduce((s,m)=>s+m.q,0),P.det.cols?'بعد خصم الأعمدة':'شامل الأعمدة، طبقتها مش متحددة');
+ const T=[...new Set(mas.map(m=>m.t))].sort((a,b)=>b-a);for(const o of[0,1])for(const t of T)add((o?'mao':'mas')+Math.round(t*100),(o?'مباني أسوار ومواقف سماكة ':'مباني بلوك سماكة ')+Math.round(t*100)+' سم','م²',mas.filter(m=>m.t===t&&(m.s==='o')===!!o).reduce((s,m)=>s+m.q,0),o?'حوائط مش ملاصقة لغرفة. راجعها قبل التسعير':P.det.cols?'بعد خصم الأعمدة':'شامل الأعمدة، طبقتها مش متحددة');
  const S=(k,f)=>rows.filter(x=>!f||f(x)).reduce((s,x)=>s+x.q[k],0);
  add('pl','لياسة حوائط داخلية','م²',S('pl'),'حتى أعلى سقف مستعار + '+p.off+' م، شامل تأمين الأبواب');add('pt','دهان حوائط داخلية','م²',S('pt'));add('wt','سيراميك حوائط','م²',S('wt'));
  add('fld','أرضيات داخلية','م²',S('fl',x=>x.c.k==='dry'||x.c.k==='kit'));add('flw','أرضيات حمامات','م²',S('fl',x=>x.c.k==='wet'));add('fle','أرضيات خارجية','م²',S('fl',x=>x.c.k==='ext'));
  add('sk','وزرة','م.ط',S('sk'));add('wp','عزل مائي للمناطق الرطبة','م²',S('wp'),p.up?'شامل رفع '+p.up+' م على الحوائط':'أرضيات فقط');
  add('cld','سقف مستعار جبس بورد','م²',S('cl',x=>x.c.k!=='wet'),p.cn?'صافي بعد خصم '+p.cn*100+' سم من كل حائط':'');add('clw','سقف مستعار مقاوم للرطوبة','م²',S('cl',x=>x.c.k==='wet'));
  add('dr','أبواب','عدد',O.filter(o=>o.k==='d').length);add('wn','شبابيك','عدد',O.filter(o=>o.k==='w').length);
+ if(g.Conc&&P.conc)for(const o of g.Conc.calc(P.conc).out)add(o.id,o.n,o.u,o.q,o.note);
  boq.forEach(b=>{b.price=+(P.price||{})[b.id]||0;b.waste=+(P.waste||{})[b.id]||0;b.qt=r2(b.q*(1+b.waste/100));b.sum=r2(b.qt*b.price)});
  return{rows,open:O,mas,boq,total:r2(boq.reduce((s,b)=>s+b.sum,0))}}
 /* جدول الأبواب والشبابيك: سطر لكل نوع، الرمز ثم العرض ثم الارتفاع. يقبل متر أو سم أو مم */
