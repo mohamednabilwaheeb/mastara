@@ -1,0 +1,11 @@
+plugins{id 'com.android.application'}
+def no=(System.getenv('BUILD_NO')?:'1') as int
+def jks=file('release.jks')
+android{
+  namespace 'app.mastara'
+  compileSdk 34
+  defaultConfig{applicationId 'app.mastara';minSdk 26;targetSdk 34;versionCode no;versionName "1.${no}"}
+  signingConfigs{if(jks.exists())release{storeFile jks;storePassword System.getenv('KEY_PASS');keyAlias 'mastara';keyPassword System.getenv('KEY_PASS')}}
+  buildTypes{release{minifyEnabled false;if(jks.exists())signingConfig signingConfigs.release}}
+  compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
+}
