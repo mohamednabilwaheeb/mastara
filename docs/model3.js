@@ -1,7 +1,7 @@
 /* مجسم المبنى من المسقط: حوائط بفتحاتها وبلاطات، وتصدير IFC2x3 يتفتح على Revit */
 (function(g){
 const r=v=>Math.round(v*1e4)/1e4;
-function build(P,C,fn){const D=P.det,p=P.par,F=D.floors;const used=F.map((_,i)=>i).filter(i=>D.rooms.some(q=>q.f===i));
+function build(P,C,fn){const D=P.det,p=P.par,F=D.floors;const used=F.map((_,i)=>i).filter(i=>D.rooms.some(q=>q.f===i)&&!(P.hide&&P.hide[i]));
  const rank=i=>{const n=fn(i);const k=['قبو','بدروم','أرضي','أول','ثاني','تاني','ثالث','سطح'].findIndex(x=>n.includes(x));return k<0?50+i:k===5?4:k};const ord=used.slice().sort((a,b)=>rank(a)-rank(b));
  // محاذاة الأدوار فوق بعض: أكبر عدد حوائط متطابقة
  const xs=i=>D.W.filter(s=>Math.abs(s.a-s.c)<.01&&s.a>=F[i][0]-.1&&s.a<=F[i][2]+.1&&Math.min(s.b,s.d)>=F[i][1]-.1&&Math.max(s.b,s.d)<=F[i][3]+.1).map(s=>s.a),ys=i=>D.W.filter(s=>Math.abs(s.b-s.d)<.01&&s.b>=F[i][1]-.1&&s.b<=F[i][3]+.1&&Math.min(s.a,s.c)>=F[i][0]-.1&&Math.max(s.a,s.c)<=F[i][2]+.1).map(s=>s.b);

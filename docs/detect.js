@@ -77,6 +77,8 @@ function run1(flat,o,cw){
  /* خطوط قفل أبواب جاهزة من الرسم */
  for(const q of by.shut){const L=H(q.c-q.a,q.d-q.b),ux=(q.c-q.a)/L,uy=(q.d-q.b)/L,x=(q.a+q.c)/2,y=(q.b+q.d)/2;if(X.concat(wd).some(z=>Math.abs(z.ux*ux+z.uy*uy)>.9&&Math.abs((x-z.x)*ux+(y-z.y)*uy)<z.w/2+.1&&Math.abs(-(x-z.x)*uy+(y-z.y)*ux)<.3))continue;wd.push({w:L-.24,t:.2,x,y,ux,uy,lines:[[q.a,q.b,q.c,q.d]],dr:1})}
  for(const q of wd)if(!gone.some(z=>H(z[0]-q.x,z[1]-q.y)<.25))X.push(q);
+ /* باب جرار جوه حيطتين متجاورتين: فتحة واحدة بالسمك الكلي */
+ for(let i=0;i<X.length;i++)for(let j=X.length-1;j>i;j--){const p=X[i],q=X[j];if(Math.abs(p.ux*q.ux+p.uy*q.uy)<.98||Math.abs(p.w-q.w)>.12)continue;const dx=q.x-p.x,dy=q.y-p.y,u=Math.abs(dx*p.ux+dy*p.uy),v=-dx*p.uy+dy*p.ux;if(u>.1||Math.abs(v)>.3)continue;const lo=Math.min(-p.t/2,v-q.t/2),hi=Math.max(p.t/2,v+q.t/2);if(hi-lo>.42)continue;const m=(lo+hi)/2;p.lines=p.lines.concat(q.lines);p.x+=-p.uy*m;p.y+=p.ux*m;p.t=hi-lo;X.splice(j,1)}
  const br=extra.map(l=>({a:l[0],b:l[1],c:l[2],d:l[3]}));for(const x of X)for(const l of x.lines)br.push({a:l[0],b:l[1],c:l[2],d:l[3]});for(const m of o.manual||[])br.push({a:m[0],b:m[1],c:m[2],d:m[3]});
  const F=faces(W.concat(br)).map(simp);const pos=[],holes=[];for(const P of F){const a=area(P);if(a>.0005)pos.push(P);else if(a<-.0005)holes.push(P)}
  const texts=flat.texts.map(t=>({...t,x:t.x*u,y:t.y*u}));
@@ -109,6 +111,7 @@ function run1(flat,o,cw){
   return{id:'o'+(i+1),w:x.w,t:x.t,x:x.x,y:x.y,ux:x.ux,uy:x.uy,k,r,own:leaf||r[0]||r[1],tag:''}});
  const Q=[];for(const t of tags)for(const x of O){const lim=x.w/2+1.3,d=H(t.x-x.x,t.y-x.y);if(d<lim)Q.push([d+((x.k==='w')===(t.k==='W')?0:.8)+(x.k==='o'?.6:0),t,x])}
  Q.sort((a,b)=>a[0]-b[0]);const ut=new Set();for(const[,t,x]of Q){if(x.tag||ut.has(t))continue;ut.add(t);x.tag=t.n;if(x.k!=='o')x.k=t.k==='W'?'w':'d';else if(t.k==='D')x.k='d'}
+ for(const r of out){const q=O.filter(o=>o.r.includes(r.id));if(!r.n&&r.A<12&&q.length&&q.every(o=>o.k==='w'))r.well=1}
  // الأدوار: تجميع المساقط المنفصلة
  const B=W.map(s=>[Math.min(s.a,s.c),Math.min(s.b,s.d),Math.max(s.a,s.c),Math.max(s.b,s.d)]);const f=B.map((_,i)=>i),find=i=>f[i]===i?i:(f[i]=find(f[i]));for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a[0]-1.7<b[2]&&b[0]-1.7<a[2]&&a[1]-1.7<b[3]&&b[1]-1.7<a[3])f[find(i)]=find(j)}
  const fl={};B.forEach((b,i)=>{const k=find(i),z=fl[k]||(fl[k]=b.slice());z[0]=Math.min(z[0],b[0]);z[1]=Math.min(z[1],b[1]);z[2]=Math.max(z[2],b[2]);z[3]=Math.max(z[3],b[3])});
