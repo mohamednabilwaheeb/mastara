@@ -28,3 +28,11 @@ jobs:
         if: ${{ github.ref_name == 'main' }}
         env: {GH_TOKEN: '${{ github.token }}'}
         run: test ! -f Mastara.apk || gh release create "v1.${{ github.run_number }}" Mastara.apk --title "Mastara 1.${{ github.run_number }}" --notes "Android app"
+      - name: Put the unsigned build on its own branch
+        if: ${{ github.ref_name == 'main' }}
+        run: |
+          test -f Mastara-unsigned.apk || exit 0
+          mkdir out && cp Mastara-unsigned.apk out/ && cd out && git init -q -b unsigned-build
+          git config user.name github-actions && git config user.email actions@github.com
+          git add -A && git commit -qm "Unsigned build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" unsigned-build
