@@ -16,15 +16,15 @@ jobs:
         run: mkdir -p android/app/src/main/assets && cp -r docs android/app/src/main/assets/www && rm -f android/app/src/main/assets/www/.nojekyll
       - name: Signing key (repository secret)
         env: {KEY: '${{ secrets.ANDROID_KEYSTORE_B64 }}'}
-        run: if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > android/app/release.jks; else echo "::warning::No signing key set. This APK is for testing only."; fi
+        run: if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > android/app/release.jks; else echo "::warning::No signing key set. The unsigned APK must be signed before anyone installs it."; fi
       - name: Build
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
           BUILD_NO: ${{ github.run_number }}
-        run: cd android && if [ -f app/release.jks ]; then gradle assembleRelease; cp app/build/outputs/apk/release/app-release.apk ../Mastara.apk; else gradle assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../Mastara.apk; fi
+        run: cd android && if [ -f app/release.jks ]; then gradle assembleRelease; cp app/build/outputs/apk/release/app-release.apk ../Mastara.apk; else gradle assembleRelease; cp app/build/outputs/apk/release/app-release-unsigned.apk ../Mastara-unsigned.apk; fi
       - uses: actions/upload-artifact@v4
-        with: {name: Mastara-apk, path: Mastara.apk}
+        with: {name: Mastara-apk, path: 'Mastara*.apk'}
       - name: Publish as a release
         if: ${{ github.ref_name == 'main' }}
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh release create "v1.${{ github.run_number }}" Mastara.apk --title "Mastara 1.${{ github.run_number }}" --notes "Android app"
+        run: test ! -f Mastara.apk || gh release create "v1.${{ github.run_number }}" Mastara.apk --title "Mastara 1.${{ github.run_number }}" --notes "Android app"
