@@ -13,7 +13,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.9'}
       - name: Copy the site into the app
-        run: mkdir -p android/app/src/main/assets && cp -r docs android/app/src/main/assets/www && rm -f android/app/src/main/assets/www/.nojekyll
+        run: mkdir -p android/app/src/main/assets && cp -r docs android/app/src/main/assets/www && rm -f android/app/src/main/assets/www/.nojekyll android/app/src/main/assets/www/*.apk
       - name: Signing key (repository secret)
         env: {KEY: '${{ secrets.ANDROID_KEYSTORE_B64 }}'}
         run: if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > android/app/release.jks; else echo "::warning::No signing key set. The unsigned APK must be signed before anyone installs it."; fi
