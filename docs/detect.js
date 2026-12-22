@@ -60,7 +60,7 @@ const center=P=>{const b=box(P);const a=area(P);let cx=0,cy=0;for(let i=0,j=P.le
  let best=[cx,cy],bd=-1;for(let i=1;i<24;i++)for(let j=1;j<24;j++){const x=b[0]+(b[2]-b[0])*i/24,y=b[1]+(b[3]-b[1])*j/24;if(!inside(P,x,y))continue;let d=1e9;for(let k=0,m=P.length-1;k<P.length;m=k++)d=Math.min(d,sd(x,y,P[m],P[k]));if(d>bd){bd=d;best=[x,y]}}return best};
 function sd(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;const t=L?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L)):0;return H(x-a[0]-t*dx,y-a[1]-t*dy)}
 const DIM=/^(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)$/;
-const BAD=/^(SLOPE|UP|DN|DOWN|FFL|FGL|ACCESS|EDGE|LIMIT|PLOT|SET|EXPANSION|DETAIL|FLOWER|WPC|REFER|TYPE|SECTION|PLAN|ELEVATION|EXHAUST|HVAC|SCALE|W|D|S)\b/i;
+const BAD=/THRESHOLD|SKIRTING TILES|LANDING TILES|^(SLOPE|UP|DN|DOWN|FFL|FGL|ACCESS|EDGE|LIMIT|PLOT|SET|EXPANSION|DETAIL|FLOWER|WPC|REFER|TYPE|SECTION|PLAN|ELEVATION|EXHAUST|HVAC|SCALE|W|D|S)\b/i;
 /* طرقة صغيرة قدام أبواب مفتوحة بعرضها الكامل على الغرفة: جزء من الغرفة مش غرفة لوحدها */
 function run(flat,o){let R=run0(flat,o);const g=[];for(let k=0;k<3;k++){const N=R.open.filter(q=>{if(q.tag||q.fr||q.k==='w'||!q.r[0]||!q.r[1])return false;const a=q.r.map(i=>R.rooms.find(r=>r.id===i)).sort((x,y)=>x.A-y.A)[0];if(a.A>1.7||a.n)return false;let lo=1e9,hi=-1e9;for(const p of a.P){const v=p[0]*q.ux+p[1]*q.uy;lo=Math.min(lo,v);hi=Math.max(hi,v)}return hi-lo<q.w+.03});if(!N.length)break;N.forEach(q=>g.push([q.x,q.y]));R=run0(flat,{...o,gone:(o.gone||[]).concat(g)})}return R}
 function run0(flat,o){const has=flat.segs.some(s=>o.roles[s.l]==='col');const a=run1(flat,o,0);if(!has)return a;const b=run1(flat,o,1);return b.rooms.length>a.rooms.length?b:a}
@@ -105,11 +105,12 @@ function run1(flat,o,cw){
  const C=[];for(const l of free)for(const r of rooms)if(!r.n){const f=fit(r,l.d),c=center(r.P);const d=H(c[0]-l.x,c[1]-l.y);if(f<.6&&d<9)C.push([f*3+d*.25,l,r])}
  C.sort((a,b)=>a[0]-b[0]);const ul=new Set();for(const[,l,r]of C){if(r.n||ul.has(l))continue;ul.add(l);r.n=l.n;r.d=l.d;const q=nos.filter(t=>!t.used).map(t=>[H(t.x-l.x,t.y-l.y),t]).sort((a,b)=>a[0]-b[0])[0];if(q&&q[0]<1.2){r.no=q[1].t;q[1].used=1}}
  const out=rooms.map((r,i)=>{const hA=r.H.reduce((s,h)=>s-area(h),0),hP=r.H.reduce((s,h)=>s+perim(h),0);return{id:'r'+(i+1),P:r.P,H:r.H,A:area(r.P)-hA,p:perim(r.P)+hP,n:r.n||'',no:r.no||'',d:r.d||null,c:center(r.P)}});
- /* طول الحوائط اللي جنب درج السلم جوه الغرفة */
- const tr=flat.segs.filter(q=>/STAIR/i.test(q.l)).map(sc).filter(q=>{const l=H(q.a-q.c,q.b-q.d);return l>.75&&l<2.2});
- for(const r of out){const I=tr.filter(q=>inside(r.P,(q.a+q.c)/2,(q.b+q.d)/2));if(I.length<6)continue;const b=box(I.flatMap(q=>[[q.a,q.b],[q.c,q.d]]));let L=0;for(let i=0,j=r.P.length-1;i<r.P.length;j=i++){const p=r.P[j],q=r.P[i],l=H(q[0]-p[0],q[1]-p[1]),n=Math.ceil(l/.02);for(let k=0;k<n;k++){const t=(k+.5)/n,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;if(x>b[0]-.12&&x<b[2]+.12&&y>b[1]-.12&&y<b[3]+.12)L+=l/n}}if(L>2){r.st=Math.round(L*100)/100;r.stb=b}}
+ /* مكان السلم جوه الغرفة */
+ const SR=flat.segs.filter(q=>/STAIR/i.test(q.l)).map(sc);if(g.Stair)for(const r of out){const I=SR.filter(q=>inside(r.P,(q.a+q.c)/2,(q.b+q.d)/2));if(I.length<6)continue;const F=g.Stair.flights(I);if(F.reduce((s,f)=>s+f.n,0)<6)continue;const z=g.Stair.zone(r.P,F,{box,inside});if(z&&z.A>1.5&&z.A<r.A){r.sz=z;r.st=z.wall}}
  /* اسم غرفة مكتوب بس مش جوه أي غرفة مقفولة */
  const wb=box(W.flatMap(q=>[[q.a,q.b],[q.c,q.d]]));const lost=labs.filter(l=>l.n.length<30&&ROOMW.test(l.n)&&!/^STAIR( ?NO.*)?$|^CMU|DRAIN|DETAIL|DOOR|PORCH|COURT|PARKING|TERRACE|BALCON|LOGGIA|GARDEN|FLOOR PLAN|TILE|FENCE|حوش|موقف|تراس|بورش/i.test(l.n)&&l.x>wb[0]&&l.x<wb[2]&&l.y>wb[1]&&l.y<wb[3]&&!ul.has(l)&&!pos.some(P=>area(P)<400&&inside(P,l.x,l.y))&&!out.some(r=>r.n===l.n&&H(r.c[0]-l.x,r.c[1]-l.y)<5)).map(l=>({n:l.n,x:l.x,y:l.y}));
+ /* بير المصعد: مكتوب جنبه ELEVATOR، والغرفة نفسها من غير اسم */
+ for(const t of texts.filter(t=>/ELEVATOR|\bLIFT\b|مصعد/i.test(t.t))){const c=out.filter(r=>!r.n&&!r.no&&r.A>1.4&&r.A<6&&H(r.c[0]-t.x,r.c[1]-t.y)<2.4).sort((p,q)=>p.A-q.A)[0];if(c&&!out.some(r=>r.n==='ELEVATOR'&&H(r.c[0]-c.c[0],r.c[1]-c.c[1])<4))c.n='ELEVATOR'}
  // الفتحات: النوع والغرفتين
  const mid=s=>[(s.a+s.c)/2,(s.b+s.d)/2];const near=(o,s,pad)=>{const[x,y]=mid(s);const u=(x-o.x)*o.ux+(y-o.y)*o.uy,v=-(x-o.x)*o.uy+(y-o.y)*o.ux;return Math.abs(u)<o.w/2+.05&&Math.abs(v)<o.t/2+pad};
  const tags=[];for(const k in grp){const G=grp[k];const c=G.find(t=>/^[DW]$/i.test(t.t)),q=G.find(t=>/\d/.test(t.t));if(c&&q)tags.push({k:c.t.toUpperCase(),n:c.t.toUpperCase()+'-'+q.t,x:c.x,y:(c.y+q.y)/2})}
@@ -143,6 +144,7 @@ function run1(flat,o,cw){
   for(const[a,b]of flat.leads||[]){const A=[a[0]*u,a[1]*u],B=[b[0]*u,b[1]*u];let bs=null,bd=.75;for(const l of LV){const dx=Math.max(l.x-B[0],0,B[0]-l.x-.95),dy=Math.abs(l.y-B[1]+.02);const d=H(dx,dy*1.6);if(d<bd){bd=d;bs=l}}if(bs){used.add(bs);put(A[0],A[1],bs.v)}}
   for(const l of LV)if(!used.has(l))put(l.x,l.y,l.v)}
  O.forEach(o=>o.f=FL.findIndex(z=>o.x>=z[0]-.3&&o.x<=z[2]+.3&&o.y>=z[1]-.3&&o.y<=z[3]+.3));
+ if(g.Stair)g.Stair.complete(out,{inside});
  const solids=SO.map(f=>({P:f.P,H:f.hs,f:FL.findIndex(z=>f.b[0]>=z[0]-.3&&f.b[2]<=z[2]+.3&&f.b[1]>=z[1]-.3&&f.b[3]<=z[3]+.3)})).filter(s=>s.f>=0);const outs=holes.filter(h=>-area(h)>4&&!FB.some(f=>f.A>-area(h)+.01&&inside(f.P,h[0][0],h[0][1])&&!f.P.some(z=>H(z[0]-h[0][0],z[1]-h[0][1])<T))).map(h=>({P:h.slice().reverse(),f:FL.findIndex(z=>{const b=box(h);return b[0]>=z[0]-.3&&b[2]<=z[2]+.3&&b[1]>=z[1]-.3&&b[3]<=z[3]+.3})})).filter(s=>s.f>=0);
  const cs=CO.map(([P,b])=>[Math.max(b[2]-b[0],b[3]-b[1]),Math.min(b[2]-b[0],b[3]-b[1]),(b[0]+b[2])/2,(b[1]+b[3])/2]).filter(c=>c[1]>=.14&&c[0]<=1.6).map(c=>[Math.round(c[0]*20)/20,Math.round(c[1]*20)/20,FL.findIndex(z=>c[2]>=z[0]-.3&&c[2]<=z[2]+.3&&c[3]>=z[1]-.3&&c[3]<=z[3]+.3)]);
  return{cs,lost,lvp:LP,solids,outs,cols:CO.length,u,W,by,X,rooms:out,open:O,floors:FL,mas}}
