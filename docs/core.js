@@ -11,14 +11,15 @@ function flatten(db){
   for(const b of db.tables.BLOCK_RECORD.entries)blocks[b.name]=b;
   for(const l of db.tables.LAYER.entries)if(l.off||l.frozen)off[l.name]=1;
   const ms=Object.values(blocks).find(b=>/^\*model_space$/i.test(b.name));
-  const segs=[],texts=[],layers={},leads=[];let n=0;
-  const add=(L,p,q)=>{if(!isFinite(p[0]+p[1]+q[0]+q[1])||n>900000)return;if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<1e-9)return;n++;segs.push({l:L,a:p[0],b:p[1],c:q[0],d:q[1]});layers[L]=(layers[L]||0)+1};
+  const segs=[],texts=[],layers={},leads=[],ins=[];let n=0;
+  const add=(L,p,q)=>{if(!isFinite(p[0]+p[1]+q[0]+q[1])||n>900000)return;if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<1e-9)return;n++;segs.push(inh?{l:L,a:p[0],b:p[1],c:q[0],d:q[1],i:1}:{l:L,a:p[0],b:p[1],c:q[0],d:q[1]});layers[L]=(layers[L]||0)+1};
   const arc=(L,m,cx,cy,rx,s,e,ry,rot)=>{ry=ry==null?rx:ry;rot=rot||0;while(e<=s)e+=2*Math.PI;const k=Math.max(6,Math.ceil((e-s)/0.22));let pr=null;for(let i=0;i<=k;i++){const t=s+(e-s)*i/k,u=rx*Math.cos(t),v=ry*Math.sin(t);const p=ap(m,cx+u*Math.cos(rot)-v*Math.sin(rot),cy+u*Math.sin(rot)+v*Math.cos(rot));if(pr)add(L,pr,p);pr=p}};
-  const pl=(L,m,vs,closed)=>{const k=vs.length;for(let i=0;i<(closed?k:k-1);i++){const p=vs[i],q=vs[(i+1)%k];const b=p.bulge||0;
+  const pl=(L,m,vs,closed)=>{const k=vs.length;const n0=segs.length;pl0(L,m,vs,closed,k);const cl=k>5&&vs.filter(v=>Math.abs(v.bulge||0)>.3).length>k*.6,bx=(closed&&k===4||k===5&&Math.hypot(vs[0].x-vs[4].x,vs[0].y-vs[4].y)<1e-6)&&!vs.some(v=>v.bulge);if(cl||bx)for(let i=n0;i<segs.length;i++)segs[i].i=segs[i].i||2};
+  const pl0=(L,m,vs,closed,k)=>{for(let i=0;i<(closed?k:k-1);i++){const p=vs[i],q=vs[(i+1)%k];const b=p.bulge||0;
     if(Math.abs(b)<1e-6){add(L,ap(m,p.x,p.y),ap(m,q.x,q.y));continue}
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d<1e-9)continue;const th=4*Math.atan(b),r=d/2/Math.sin(th/2),h=r*Math.cos(th/2);const cx=(p.x+q.x)/2-dy/d*h,cy=(p.y+q.y)/2+dx/d*h;const s=Math.atan2(p.y-cy,p.x-cx);const N=Math.max(4,Math.ceil(Math.abs(th)/0.25));let pr=p;for(let j=1;j<=N;j++){const t=s+th*j/N;const c={x:cx+Math.abs(r)*Math.cos(t),y:cy+Math.abs(r)*Math.sin(t)};add(L,ap(m,pr.x,pr.y),ap(m,c.x,c.y));pr=c}}};
-  function walk(es,m,pL,dep){for(const e of es){if(e.isVisible===false||e.isVisible===0)continue;if(off[e.layer])continue;
-    let L=ln(e.layer);if((L==='0')&&pL)L=pL;const mm=neg(e)?mul(m,FL):m;
+  let inh=0;function walk(es,m,pL,dep){for(const e of es){if(e.isVisible===false||e.isVisible===0)continue;if(off[e.layer])continue;
+    let L=ln(e.layer);inh=0;if((L==='0')&&pL){L=pL;inh=1}const mm=neg(e)?mul(m,FL):m;
     switch(e.type){
     case'LINE':add(L,ap(m,e.startPoint.x,e.startPoint.y),ap(m,e.endPoint.x,e.endPoint.y));break;
     case'LWPOLYLINE':pl(L,mm,e.vertices||[],!!((e.flag||0)&513&1)||!!((e.flag||0)&512));break;
@@ -31,11 +32,11 @@ function flatten(db){
     case'LEADER':{const v=(e.vertices||[]).map(p=>ap(m,p.x,p.y));if(v.length>1){leads.push([v[0],v[v.length-1]]);for(let i=1;i<v.length;i++)add(L,v[i-1],v[i])}break}
     case'INSERT':{if(dep>7)break;const b=blocks[e.name];const p=e.insertionPoint;const c=Math.cos(e.rotation||0),s=Math.sin(e.rotation||0),sx=e.xScale||1,sy=e.yScale||1;const bp=(b&&(b.basePoint||b.origin))||{x:0,y:0};
       const M=mul(mm,mul([c*sx,s*sx,-s*sy,c*sy,p.x,p.y],[1,0,0,1,-bp.x,-bp.y]));
-      if(b&&b.entities)walk(b.entities.filter(x=>x.type!=='ATTDEF'),M,L,dep+1);
+      if(b&&b.entities&&ins.length<60000){const o=ap(M,bp.x,bp.y);ins.push({n:ln(e.name),l:L,x:o[0],y:o[1],d:dep,k:b.entities.length,s:segs.length});}const I=ins[ins.length-1];if(b&&b.entities)walk(b.entities.filter(x=>x.type!=='ATTDEF'),M,L,dep+1);if(I&&b&&b.entities)I.e=segs.length;
       if(e.attribs)walk(e.attribs,m,null,dep+1);break}
     }}}
   walk((ms.entities||[]).filter(e=>e.type!=='ATTRIB'),[1,0,0,1,0,0],null,0);
-  return{segs,texts,layers,leads};
+  return{segs,texts,layers,leads,ins};
 }
 g.Core={flatten,ln,clean};if(typeof module!=='undefined')module.exports=g.Core;
 })(typeof window!=='undefined'?window:globalThis);
