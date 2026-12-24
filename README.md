@@ -11,3 +11,6 @@
 ## الترخيص
 
 GPL-3.0. قراءة DWG عن طريق [LibreDWG](https://www.gnu.org/software/libredwg/) و [libredwg-web](https://github.com/mlightcad/libredwg-web) برخصة GPL-3.0. العرض المجسم بـ three.js برخصة MIT. خط Alexandria برخصة OFL.
+
+
+قراءة ملفات المواصفات بتستخدم pdf.js وTesseract.js (رخصة Apache 2.0)، والملفات بتتقري جوه الجهاز.
