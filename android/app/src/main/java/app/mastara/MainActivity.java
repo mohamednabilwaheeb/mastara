@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -19,11 +21,16 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayDeque;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** غلاف بسيط حوالين الصفحة: فتح ملف الرسم، وحفظ Excel و IFC في التنزيلات. */
 public class MainActivity extends Activity {
-  private static final int PICK = 7;
+  private static final int PICK = 7, TREE = 8;
+  private InputStream part;
   private WebView web;
   private ValueCallback<Uri[]> picker;
 
@@ -45,7 +52,8 @@ public class MainActivity extends Activity {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (picker != null) picker.onReceiveValue(null);
         picker = cb;
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+          .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
         try { startActivityForResult(i, PICK); } catch (Exception e) { picker = null; return false; }
         return true;
       }
@@ -55,9 +63,41 @@ public class MainActivity extends Activity {
 
   @Override protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
+    if (code == TREE) { if (result == RESULT_OK && data != null && data.getData() != null) listTree(data.getData()); return; }
     if (code != PICK || picker == null) return;
-    picker.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);
+    Uri[] out = null;
+    if (result == RESULT_OK && data != null) {
+      if (data.getClipData() != null) {
+        out = new Uri[data.getClipData().getItemCount()];
+        for (int i = 0; i < out.length; i++) out[i] = data.getClipData().getItemAt(i).getUri();
+      } else if (data.getData() != null) out = new Uri[]{data.getData()};
+    }
+    picker.onReceiveValue(out);
     picker = null;
+  }
+
+  /** أسماء كل ملفات الفولدر اللي اختاره المستخدم. القراءة بس، من غير أي تعديل. */
+  private void listTree(Uri tree) {
+    Toast.makeText(this, "بجمع ملفات الفولدر…", Toast.LENGTH_SHORT).show();
+    new Thread(() -> {
+      JSONArray all = new JSONArray();
+      ArrayDeque<String[]> q = new ArrayDeque<>();
+      q.add(new String[]{DocumentsContract.getTreeDocumentId(tree), ""});
+      while (!q.isEmpty() && all.length() < 4000) {
+        String[] d = q.poll();
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, d[0]);
+        try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
+          while (c != null && c.moveToNext()) {
+            String id = c.getString(0), name = c.getString(1);
+            if (name == null) continue;
+            if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) q.add(new String[]{id, d[1] + name + "/"});
+            else all.put(new JSONObject().put("n", name).put("s", c.getLong(3)).put("p", d[1] + name).put("u", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()));
+          }
+        } catch (Exception e) { /* فولدر ما اتفتحش، نكمل الباقي */ }
+      }
+      final String js = "window.mastaraFolder(" + JSONObject.quote(all.toString()) + ")";
+      runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }).start();
   }
 
   @Override public void onBackPressed() {
@@ -65,6 +105,27 @@ public class MainActivity extends Activity {
   }
 
   private class Saver {
+    @JavascriptInterface public void folder() {
+      runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE); } catch (Exception e) { Toast.makeText(MainActivity.this, "الجهاز ده مش بيفتح فولدر. استخدم «اختار لوحات»", Toast.LENGTH_LONG).show(); } });
+    }
+    @JavascriptInterface public int open(String uri) {
+      try {
+        if (part != null) part.close();
+        Uri u = Uri.parse(uri);
+        if (!"content".equals(u.getScheme())) return -1;
+        part = getContentResolver().openInputStream(u);
+        return part == null ? -1 : 1;
+      } catch (Exception e) { part = null; return -1; }
+    }
+    @JavascriptInterface public String part() {
+      try {
+        byte[] b = new byte[786432];
+        int n = 0, r;
+        while (n < b.length && (r = part.read(b, n, b.length - n)) > 0) n += r;
+        if (n == 0) { part.close(); part = null; return ""; }
+        return Base64.encodeToString(b, 0, n, Base64.NO_WRAP);
+      } catch (Exception e) { return ""; }
+    }
     @JavascriptInterface public void save(String name, String type, String b64) {
       String msg;
       try {
