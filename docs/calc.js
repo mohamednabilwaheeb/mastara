@@ -44,6 +44,7 @@ function calc(P){const p=P.par,hid=f=>!!(P.hide&&P.hide[f]),R=P.det.rooms.filter
  if(g.Conc&&P.conc)for(const o of g.Conc.calc(P.conc).out)add(o.id,o.n,o.u,o.q,o.note);
  if(g.Mep&&P.mep)for(const o of g.Mep.calc(P.mep))add(o.id,o.n,o.u,o.q,o.note);
  if(P.elev&&P.elev.q)for(const o of P.elev.q)add(o.id,o.n,o.u,o.q,o.note);
+ if(g.Ext)for(const o of g.Ext.boq(P))add(o.id,o.n,o.u,o.q,o.note);
  boq.forEach(b=>{b.price=+(P.price||{})[b.id]||0;b.waste=+(P.waste||{})[b.id]||0;b.qt=r2(b.q*(1+b.waste/100));b.sum=r2(b.qt*b.price)});
  return{rows,open:O,mas,boq,total:r2(boq.reduce((s,b)=>s+b.sum,0))}}
 /* جدول الأبواب والشبابيك: سطر لكل نوع، الرمز ثم العرض ثم الارتفاع. يقبل متر أو سم أو مم */
