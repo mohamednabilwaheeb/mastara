@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nf=(v,d=2)=>`<span class="n">${Number(v||0).toLocaleString('en-US',{maximumFractionDigits:d})}</span>`;
-const VER=20;let P=null,C=null,full=null,sel=null,tool='sel',tmp=[],undo=[],view={x:0,y:0,s:1},db=null,uid=null,cloud=false,dl=null,mine=null,local={},tab='plan',tint=0;
+const VER=21;let P=null,C=null,full=null,sel=null,tool='sel',tmp=[],undo=[],view={x:0,y:0,s:1},db=null,uid=null,cloud=false,dl=null,mine=null,local={},tab='plan',tint=0;
 const r3=v=>Math.round(v*1000)/1000;
 /* ---------- قراءة الملف ---------- */
 const script=s=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>no(new Error('تعذر تحميل محرك القراءة'));document.head.append(e)});
