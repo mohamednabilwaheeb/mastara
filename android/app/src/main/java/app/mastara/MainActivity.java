@@ -89,12 +89,12 @@ public class MainActivity extends Activity {
       while (!q.isEmpty() && all.length() < 4000) {
         String[] d = q.poll();
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, d[0]);
-        try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
+        try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
           while (c != null && c.moveToNext()) {
             String id = c.getString(0), name = c.getString(1);
             if (name == null) continue;
             if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) q.add(new String[]{id, d[1] + name + "/"});
-            else all.put(new JSONObject().put("n", name).put("s", c.getLong(3)).put("p", d[1] + name).put("u", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()));
+            else all.put(new JSONObject().put("n", name).put("s", c.getLong(3)).put("m", c.getLong(4)).put("p", d[1] + name).put("u", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()));
           }
         } catch (Exception e) { /* فولدر ما اتفتحش، نكمل الباقي */ }
       }
@@ -116,19 +116,30 @@ public class MainActivity extends Activity {
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
         c.setUseCaches(false);
-        if (c.getResponseCode() != 200) return;
+        if (c.getResponseCode() != 200) throw new java.io.IOException("http");
         byte[] b = new byte[512];
         int n = 0, r;
         try (InputStream in = c.getInputStream()) { while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r; }
         final int no = new JSONObject(new String(b, 0, n, "UTF-8")).getInt("no");
         final long mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-        if (no > mine) runOnUiThread(() -> web.evaluateJavascript("window.mastaraUpdate&&window.mastaraUpdate(" + no + ")", null));
-      } catch (Exception e) { /* مفيش نت: البرنامج شغال عادي */ }
+        runOnUiThread(() -> web.evaluateJavascript(no > mine ? "window.mastaraUpdate&&window.mastaraUpdate(" + no + ")" : "window.mastaraLatest&&window.mastaraLatest(1)", null));
+      } catch (Exception e) { runOnUiThread(() -> web.evaluateJavascript("window.mastaraLatest&&window.mastaraLatest(-1)", null)); }
       finally { if (c != null) c.disconnect(); }
     }).start();
   }
 
   private class Saver {
+    /** ملف من ملفات البرنامج نفسه، عشان القراءة تشتغل في مسار منفصل والشاشة ما تقفش. */
+    @JavascriptInterface public String asset(String name) {
+      if (name == null || !name.matches("[A-Za-z0-9]+\\.js")) return "";
+      try (InputStream in = getAssets().open("www/" + name)) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[65536];
+        int n;
+        while ((n = in.read(b)) > 0) o.write(b, 0, n);
+        return o.toString("UTF-8");
+      } catch (Exception e) { return ""; }
+    }
     @JavascriptInterface public void check() { checkUpdate(); }
     @JavascriptInterface public void update() {
       runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "Mastara.apk?t=" + System.currentTimeMillis()))); } catch (Exception e) { Toast.makeText(MainActivity.this, "مفيش متصفح على الجهاز يفتح رابط التنزيل", Toast.LENGTH_LONG).show(); } });
