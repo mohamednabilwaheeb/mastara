@@ -1,7 +1,7 @@
 /* نواة الحصر: تسطيح الرسم + اكتشاف الغرف + الفتحات */
 (function(g){
 const ln=s=>{s=String(s||'0');const i=s.lastIndexOf('$');return i>=0?s.slice(i+1):s};
-const clean=t=>String(t==null?'':t).replace(/%%[uUoOkK]/g,'').replace(/%%[dD]/g,'°').replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\{}]*;/g,'').replace(/[{}]/g,'').replace(/\s+/g,' ').trim();
+const clean=t=>String(t==null?'':t).replace(/%%[uUoOkK]/g,'').replace(/%%[dD]/g,'°').replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\{}]*;/g,'').replace(/\\[LlOoKk]/g,'').replace(/[{}]/g,'').replace(/\s+/g,' ').trim();
 function mul(a,b){return[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
 const ap=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
 const neg=e=>e.extrusionDirection&&e.extrusionDirection.z<-0.5;
