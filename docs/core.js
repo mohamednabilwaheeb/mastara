@@ -41,7 +41,9 @@ function flatten(db){
       if(e.attribs)walk(e.attribs,m,null,dep+1);break}
     }}}
   walk((ms.entities||[]).filter(e=>e.type!=='ATTRIB'),[1,0,0,1,0,0],null,0);
-  const h=db.header||{};return{segs,texts,layers,leads,ins,arcs,dims,fills,hdr:{iu:+h.INSUNITS||0,lu:+h.LUNITS||0}};
+  /* عناوين الإطار من ورق الطباعة */
+  const pt=[];{const N={s:segs.length,t:texts.length,a:arcs.length,d:dims.length,f:fills.length,i:ins.length,l:leads.length},n0=n,LY={...layers};for(const b of Object.values(blocks))if(/^\*paper_space/i.test(b.name)&&(b.entities||[]).length){try{walk(b.entities.filter(e=>/^(TEXT|MTEXT|INSERT|ATTRIB)$/.test(e.type)),[1,0,0,1,0,0],null,3)}catch{}for(const t of texts.splice(N.t))if(pt.length<900)pt.push({t:t.t,h:t.h,x:t.x,y:t.y});segs.length=N.s;arcs.length=N.a;dims.length=N.d;fills.length=N.f;ins.length=N.i;leads.length=N.l;n=n0}for(const k in layers)if(LY[k]==null)delete layers[k];else layers[k]=LY[k]}
+  const h=db.header||{};return{pt,segs,texts,layers,leads,ins,arcs,dims,fills,hdr:{iu:+h.INSUNITS||0,lu:+h.LUNITS||0}};
 }
 g.Core={flatten,ln,clean};if(typeof module!=='undefined')module.exports=g.Core;
 })(typeof window!=='undefined'?window:globalThis);
