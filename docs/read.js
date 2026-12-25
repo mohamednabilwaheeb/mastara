@@ -13,7 +13,7 @@ function classify0(fl,name,T){if(fl.pdf){const B=Und.read(fl);const rm=B.j?B.K.f
  const R=Det.run(fl,{roles});const N=R.rooms.filter(r=>r.n||r.no);if(N.length>=3){/* الطبقات معروفة، بس لازم المقاسات تكون منطقية */const q=!(T&&T.k==='plan')&&geo();if(q)return q;return{k:'plan',fl:thin(fl,roles),roles,n:R.rooms.length,rm:R.rooms.map(r=>({no:r.no,n:r.n,A:r.A,p:r.p})),op:R.open.length}};if(fcl>=4)return{k:'ceil',fl:thin(fl,roles),roles};if(d.ri&&d.ch>1)return{k:'stair',d};const q=geo();if(q)return q;return{k:'no',why:'واجهة أو قطاع أو تفاصيل، مفيهاش غرف مسماة'}}
 
 let eng=null;
-async function engine(o){if(eng)return eng;o.msg('بحمّل محرك قراءة الأوتوكاد (أول مرة بس)…');for(const s of['glue.js','libredwg.js','dwgwasm.js'])await o.load(s);
+async function engine(o){if(eng)return eng;o.msg('بحمّل محرك قراءة الأوتوكاد (أول مرة بس)…');for(const s of['glue.js','libredwg.js',...(g.DWG_WASM?[]:['dwgwasm.js'])])await o.load(s);
  const b=atob(g.DWG_WASM),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);g.DWG_WASM=null;
  const w=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const L=g['libredwg-web'];return eng={L,l:L.LibreDwg.createByWasmInstance(await g.createModule({wasmBinary:new Uint8Array(w)}))}}
@@ -30,6 +30,8 @@ const note=(fl,f)=>{try{return Ext.notes(fl,f.name,!'ephft'.includes(dgOf(f)))}c
 const lite=B=>({u:B.u,cal:B.cal,free:B.free,joins:B.joins,w:{shuts:B.w.shuts,wins:B.w.wins},K:B.K.map(z=>({f:z.f,b:z.b,n:z.R.rooms.length}))});
 let raw=null;const some=B=>B&&B.j&&B.K.some(z=>z.R.rooms.length>1);
 const ops={
+ /* تجهيز القارئ قبل أول لوحة */
+ async warm(q,o){if(eng)return 1;if(q&&q.w)g.DWG_WASM=q.w;await engine(o);return 1},
  /* لوحة لوحدها */
  async draw(f,o){const fl=await open(f,o),nt=note(fl,f);o.msg('بفهم الرسم…');await o.wait();const roles={};for(const l in fl.layers)roles[l]=Det.role(l);const B=fl.pdf?Und.read(fl):Und.best(fl,roles);if(fl.pdf&&!some(B))throw new Error('ما لقيتش في الـPDF ده مسقط بغرف مقفولة');raw=null;if(B&&!B.lay){raw=fl;return{nt,pdf:fl.pdf?1:0,geo:lite(B),fl:enc(B.F)}}
   const q={segs:fl.segs,texts:fl.texts,layers:fl.layers,leads:fl.leads};return{nt,roles,fl:enc(q)}},
