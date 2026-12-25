@@ -23,6 +23,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayDeque;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,6 +32,7 @@ import org.json.JSONObject;
 /** غلاف بسيط حوالين الصفحة: فتح ملف الرسم، وحفظ Excel و IFC في التنزيلات. */
 public class MainActivity extends Activity {
   private static final int PICK = 7, TREE = 8;
+  private static final String SITE = "https://mohamednabilwaheeb.github.io/mastara/";
   private InputStream part;
   private WebView web;
   private ValueCallback<Uri[]> picker;
@@ -104,7 +107,32 @@ public class MainActivity extends Activity {
     web.evaluateJavascript("window.mastaraBack?String(window.mastaraBack()):'false'", v -> { if (v == null || !v.contains("true")) moveTaskToBack(true); });
   }
 
+  /** رقم آخر نسخة على الموقع. بنقرا رقم بس، وما بنبعتش أي حاجة من عند المستخدم. */
+  private void checkUpdate() {
+    new Thread(() -> {
+      HttpURLConnection c = null;
+      try {
+        c = (HttpURLConnection) new URL(SITE + "version.json").openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
+        c.setUseCaches(false);
+        if (c.getResponseCode() != 200) return;
+        byte[] b = new byte[512];
+        int n = 0, r;
+        try (InputStream in = c.getInputStream()) { while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r; }
+        final int no = new JSONObject(new String(b, 0, n, "UTF-8")).getInt("no");
+        final long mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+        if (no > mine) runOnUiThread(() -> web.evaluateJavascript("window.mastaraUpdate&&window.mastaraUpdate(" + no + ")", null));
+      } catch (Exception e) { /* مفيش نت: البرنامج شغال عادي */ }
+      finally { if (c != null) c.disconnect(); }
+    }).start();
+  }
+
   private class Saver {
+    @JavascriptInterface public void check() { checkUpdate(); }
+    @JavascriptInterface public void update() {
+      runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "Mastara.apk?t=" + System.currentTimeMillis()))); } catch (Exception e) { Toast.makeText(MainActivity.this, "مفيش متصفح على الجهاز يفتح رابط التنزيل", Toast.LENGTH_LONG).show(); } });
+    }
     @JavascriptInterface public void folder() {
       runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE); } catch (Exception e) { Toast.makeText(MainActivity.this, "الجهاز ده مش بيفتح فولدر. استخدم «اختار لوحات»", Toast.LENGTH_LONG).show(); } });
     }
