@@ -25,8 +25,8 @@ function book(S){const al=h=>`<alignment horizontal="${h}" vertical="center" rea
  ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${P}">${S.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
  ['xl/styles.xml',st],...S.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheet(s)])])}
 const KN={d:'باب',w:'شباك',o:'فتحة بدون باب'};
-function fromCalc(P,C,fl){const nm=P.name||'مشروع';const rn=id=>{const x=C.rows.find(q=>q.r.id===id);return x?x.c.name+(x.r.no?' '+x.r.no:''):'خارج'};
- const SP=P.spec,sp=b=>{const k=SP&&g.Spec&&g.Spec.topic(b.id,b.n);return k&&SP.ok?g.Spec.text(b.id,b.n,SP.ok[k]):''},hs=SP&&C.boq.some(sp);const S=[];S.push({name:'المقايسة',title:'مقايسة أعمال التشطيبات',sub:nm,cols:[{h:'م',w:6},{h:'البند',w:36},{h:'الوحدة',w:9},{h:'الكمية الصافية',w:14},{h:'هالك',w:10},{h:'الكمية بالهالك',w:14},{h:'سعر الوحدة',w:13},{h:'الإجمالي',w:16},...(hs?[{h:'المواصفة',w:38}]:[]),{h:'ملاحظات',w:40}],
+function fromCalc(P,C,fl,TR){const nm=P.name||'مشروع';const rn=id=>{const x=C.rows.find(q=>q.r.id===id);return x?x.c.name+(x.r.no?' '+x.r.no:''):'خارج'};
+ const SP=P.spec,sp=b=>{const k=SP&&g.Spec&&g.Spec.topic(b.id,b.n);return k&&SP.ok?g.Spec.text(b.id,b.n,SP.ok[k]):''},hs=SP&&C.boq.some(sp);const S=[];S.push({name:'المقايسة',title:'مقايسة أعمال التشطيبات',sub:nm+(TR?' — '+g.Team.state(TR):''),cols:[{h:'م',w:6},{h:'البند',w:36},{h:'الوحدة',w:9},{h:'الكمية الصافية',w:14},{h:'هالك',w:10},{h:'الكمية بالهالك',w:14},{h:'سعر الوحدة',w:13},{h:'الإجمالي',w:16},...(hs?[{h:'المواصفة',w:38}]:[]),{h:'ملاحظات',w:40}],
   rows:C.boq.map((b,i)=>[{v:i+1,s:'int'},b.n,b.u,b.q,{v:b.waste/100,s:'pct'},{f:'ROUND({3}*(1+{4}),2)',v:b.qt},{v:b.price,s:'input'},{f:'ROUND({5}*{6},2)',v:b.sum},...(hs?[sp(b)]:[]),b.note||'']),
   total:(a,z)=>['','الإجمالي','','','','','',{f:`SUM([7]${a}:[7]${z})`,v:C.total,s:'totn'},...(hs?['']:[]),'']});
  const sum=(k,a,z)=>({f:`SUM([${k}]${a}:[${k}]${z})`,v:0,s:'totn'});
@@ -41,6 +41,6 @@ function fromCalc(P,C,fl){const nm=P.name||'مشروع';const rn=id=>{const x=C.
   rows:R.map(([s,x],i)=>[{v:i+1,s:'int'},s.n,x.nm,x.k==='v'?'صواعد مكتوبة':x.b,x.k==='n'?'عدد':'م.ط',g.Mep.base(x),{v:x.k==='v'?H:x.x2?.5:1,s:'input'},{v:x.k!=='l'?0:g.Mep.man(x)?+x.dn:x.an||0,s:'input'},{v:x.k!=='l'?0:g.Mep.man(x)?+x.dh:x.an?x.ad/x.an:0,s:'input'},{f:'ROUND({5}*{6}+{7}*{8},2)',v:g.Mep.qty(x,H)}])})}
  if(SP&&SP.top&&g.Spec){const R=Object.keys(g.Spec.TP).filter(k=>SP.top[k]).map((k,i)=>{const c=SP.top[k][0];return[{v:i+1,s:'int'},g.Spec.TP[k][0],SP.ok&&SP.ok[k]||'',c.h+(c.h?': ':'')+c.t,c.f,{v:c.p,s:'int'}]});if(R.length)S.push({name:'المواصفات',title:'مواصفات المشروع لكل بند',sub:nm+' — من ملفات المواصفات المرفوعة',cols:[{h:'م',w:6},{h:'البند',w:24},{h:'المواصفة المعتمدة',w:36},{h:'الفقرة',w:80},{h:'الملف',w:28},{h:'صفحة',w:9}],rows:R,wrap:1})}
  const DB=(g.Mst_doubts&&g.Mst_doubts())||[];if((P.nl||DB.length)&&g.Ext){const m=P.nl?g.Ext.missing(P,C):{k:[],rf:[],r:[]},J=a=>a.join('، '),R=[...DB.map(t=>['قراءة غير مؤكدة','راجع قبل اعتماد الكميات',t,'','']),...m.k.map(z=>['عنصر من غير كمية',z.n,z.t,J(z.s),'']),...m.rf.map(z=>['لوحة مش موجودة','',z.n,J(z.s),'']),...m.r.map(z=>['ملاحظة محتاجة مراجعة','',z.t,J(z.s),''])];if(R.length)S.push({name:'لم يحسب',title:'عناصر مكتوبة في اللوح ولم تحسب',sub:nm,cols:[{h:'م',w:6},{h:'النوع',w:24},{h:'البند',w:28},{h:'المكتوب في اللوحة',w:52},{h:'اللوحة',w:44},{h:'رد المراجع',w:24}],rows:R.map((r,i)=>[{v:i+1,s:'int'},...r]),wrap:1})}
- return book(S)}
+ if(TR)S.splice(1,0,g.Team.sheet(TR,nm));return book(S)}
 g.Xlsx={book,fromCalc};if(typeof module!=='undefined')module.exports=g.Xlsx;
 })(typeof window!=='undefined'?window:globalThis);
